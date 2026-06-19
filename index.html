@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>THE HEIST</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#08080f;--panel:#0f0f1a;--border:#1e1e3a;--g:#00ff88;--r:#ff3355;--y:#ffd700;--b:#4488ff;--dim:#3a3a5a;--fg:#c8c8ff;--purple:#aa44ff;--orange:#ff8800;}
+body{background:var(--bg);color:var(--fg);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden;user-select:none;}
+h1,h2,.orb{font-family:'Orbitron',sans-serif;}
+.screen{display:none;min-height:100vh;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* ── AUTH ── */
+#screen-auth{align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(ellipse at center,#0a0a1f 0%,var(--bg) 70%);}
+.auth-box{background:var(--panel);border:2px solid var(--purple);border-radius:10px;padding:32px 24px;max-width:360px;width:100%;box-shadow:0 0 60px #aa44ff22;}
+.auth-logo{text-align:center;margin-bottom:24px;}
+.auth-logo h1{color:var(--purple);font-size:1.8em;text-shadow:0 0 30px var(--purple);letter-spacing:.2em;}
+.auth-logo p{color:var(--dim);font-size:.75em;margin-top:6px;letter-spacing:.1em;}
+.auth-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.auth-tab{flex:1;padding:8px;text-align:center;cursor:pointer;font-size:.82em;color:var(--dim);border-bottom:2px solid transparent;}
+.auth-tab.active{color:var(--purple);border-bottom-color:var(--purple);}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:.72em;color:var(--dim);margin-bottom:4px;letter-spacing:.08em;}
+.field input{width:100%;background:#080810;border:1px solid var(--border);color:var(--fg);padding:10px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:.88em;}
+.field input:focus{outline:none;border-color:var(--purple);}
+.btn{display:block;width:100%;padding:11px;background:transparent;border:2px solid var(--purple);color:var(--purple);font-family:'Orbitron',sans-serif;font-size:.8em;border-radius:6px;cursor:pointer;letter-spacing:.1em;}
+.btn:hover{background:#aa44ff15;}
+.btn-g{border-color:var(--g);color:var(--g);}
+.btn-g:hover{background:#00ff8815;}
+.btn-r{border-color:var(--r);color:var(--r);}
+.btn-r:hover{background:#ff335515;}
+.btn-y{border-color:var(--y);color:var(--y);}
+.btn-sm{padding:5px 12px;font-size:.72em;width:auto;display:inline-block;font-family:'Share Tech Mono',monospace;}
+.err{color:var(--r);font-size:.75em;min-height:16px;margin-top:4px;}
+
+/* ── LOBBY ── */
+#screen-lobby{background:var(--bg);}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px;}
+.top-bar h2{font-size:.88em;color:var(--purple);text-shadow:0 0 10px var(--purple);}
+.top-bar-right{display:flex;gap:8px;align-items:center;}
+.chip{padding:4px 10px;border-radius:4px;font-size:.76em;border:1px solid;background:transparent;}
+.chip-p{border-color:var(--purple);color:var(--purple);}
+.chip-g{border-color:var(--g);color:var(--g);}
+.chip-dim{border-color:var(--dim);color:var(--dim);}
+.lobby-body{padding:16px;flex:1;overflow-y:auto;}
+.section-title{font-family:'Orbitron',sans-serif;font-size:.72em;color:var(--dim);letter-spacing:.15em;margin-bottom:10px;margin-top:20px;}
+.section-title:first-child{margin-top:0;}
+.host-card{background:var(--panel);border:2px solid var(--purple);border-radius:8px;padding:20px;margin-bottom:20px;text-align:center;}
+.host-card h3{font-family:'Orbitron',sans-serif;color:var(--purple);font-size:1em;margin-bottom:6px;}
+.host-card p{font-size:.78em;color:var(--dim);margin-bottom:16px;line-height:1.6;}
+.difficulty-row{display:flex;gap:8px;margin-bottom:16px;}
+.diff-btn{flex:1;padding:8px 4px;background:var(--bg);border:1px solid var(--border);border-radius:4px;cursor:pointer;text-align:center;font-family:'Share Tech Mono',monospace;font-size:.76em;}
+.diff-btn.sel{border-color:var(--purple);color:var(--purple);background:#aa44ff15;}
+.diff-btn .diff-name{color:var(--fg);display:block;margin-bottom:2px;}
+.diff-btn .diff-reward{color:var(--g);font-size:.88em;}
+.diff-btn .diff-fee{color:var(--r);font-size:.78em;}
+.session-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:14px;margin-bottom:8px;cursor:pointer;}
+.session-card:hover{border-color:var(--purple);}
+.session-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.session-name{font-size:.88em;color:var(--purple);}
+.session-players{font-size:.76em;color:var(--dim);}
+.session-diff{font-size:.72em;padding:2px 8px;border-radius:3px;border:1px solid;}
+.diff-easy{border-color:var(--g);color:var(--g);}
+.diff-medium{border-color:var(--y);color:var(--y);}
+.diff-hard{border-color:var(--r);color:var(--r);}
+.session-host{font-size:.72em;color:var(--dim);}
+.session-reward{font-size:.78em;color:var(--g);}
+
+/* ── WAITING ROOM ── */
+#screen-waiting{background:var(--bg);align-items:center;justify-content:center;padding:24px 16px;}
+.waiting-box{background:var(--panel);border:2px solid var(--purple);border-radius:10px;padding:28px 20px;max-width:360px;width:100%;text-align:center;}
+.waiting-title{font-family:'Orbitron',sans-serif;color:var(--purple);font-size:1em;margin-bottom:4px;}
+.waiting-sub{font-size:.76em;color:var(--dim);margin-bottom:20px;}
+.players-list{margin-bottom:20px;}
+.player-slot{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;}
+.player-slot.filled{border-color:var(--g);}
+.player-slot-icon{width:32px;height:32px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1em;}
+.player-slot.filled .player-slot-icon{background:#00ff8820;border:1px solid var(--g);}
+.player-slot-name{font-size:.85em;flex:1;text-align:left;}
+.player-slot-name.empty{color:var(--dim);}
+.waiting-info{font-size:.76em;color:var(--dim);margin-bottom:16px;line-height:1.6;}
+.countdown-big{font-family:'Orbitron',sans-serif;font-size:3em;color:var(--y);text-shadow:0 0 30px var(--y);margin:10px 0;}
+
+/* ── HEIST ── */
+#screen-heist{background:var(--bg);}
+.heist-top{padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.heist-phase-name{font-family:'Orbitron',sans-serif;font-size:.82em;color:var(--purple);}
+.heist-timer{font-family:'Orbitron',sans-serif;font-size:1.4em;color:var(--y);text-shadow:0 0 20px var(--y);}
+.heist-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;position:relative;}
+.phase-desc{font-size:.78em;color:var(--dim);text-align:center;margin-bottom:20px;line-height:1.6;}
+
+/* Phase 1: Pattern */
+.pattern-display{display:flex;gap:12px;margin-bottom:24px;justify-content:center;}
+.pattern-btn{width:56px;height:56px;border-radius:50%;border:2px solid;cursor:pointer;font-size:1.4em;display:flex;align-items:center;justify-content:center;transition:all .1s;}
+.pattern-btn.p0{border-color:var(--r);background:#ff335520;}
+.pattern-btn.p1{border-color:var(--b);background:#4488ff20;}
+.pattern-btn.p2{border-color:var(--g);background:#00ff8820;}
+.pattern-btn.p3{border-color:var(--y);background:#ffd70020;}
+.pattern-btn.lit{filter:brightness(2.5);transform:scale(1.1);}
+.pattern-input{display:flex;gap:12px;justify-content:center;}
+.progress-bar-wrap{width:100%;background:var(--border);border-radius:4px;height:10px;margin-bottom:20px;overflow:hidden;}
+.progress-bar{height:100%;border-radius:4px;transition:width .2s;background:var(--g);}
+
+/* Phase 2: Timing */
+.timing-track{width:100%;height:60px;background:var(--border);border-radius:8px;position:relative;margin-bottom:24px;overflow:hidden;}
+.timing-zone{position:absolute;top:0;bottom:0;background:#00ff8830;border:2px solid var(--g);border-radius:4px;}
+.timing-needle{position:absolute;top:0;bottom:0;width:4px;background:var(--y);border-radius:2px;box-shadow:0 0 10px var(--y);transition:none;}
+.timing-result{font-size:.85em;height:20px;text-align:center;margin-bottom:8px;}
+
+/* Phase 3: Mash */
+.mash-btn{width:160px;height:160px;border-radius:50%;border:3px solid var(--purple);background:#aa44ff15;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:3em;margin:0 auto 20px;transition:transform .05s,background .1s;box-shadow:0 0 40px #aa44ff30;-webkit-tap-highlight-color:transparent;}
+.mash-btn:active{transform:scale(.92);background:#aa44ff30;}
+.mash-count{font-family:'Orbitron',sans-serif;font-size:2em;color:var(--purple);text-shadow:0 0 20px var(--purple);text-align:center;}
+
+/* Crew progress */
+.crew-progress{width:100%;margin-top:16px;}
+.crew-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.75em;}
+.crew-name{width:80px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.crew-bar-wrap{flex:1;background:var(--border);border-radius:3px;height:8px;overflow:hidden;}
+.crew-bar{height:100%;border-radius:3px;background:var(--purple);transition:width .3s;}
+.crew-score{width:36px;text-align:right;color:var(--purple);}
+
+/* ALARM overlay */
+#alarm-overlay{display:none;position:fixed;inset:0;background:rgba(20,0,0,.95);z-index:900;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;}
+#alarm-overlay.open{display:flex;animation:alarm-flash .4s infinite alternate;}
+@keyframes alarm-flash{from{background:rgba(20,0,0,.95);}to{background:rgba(40,0,0,.98);}}
+.alarm-icon{font-size:4em;margin-bottom:12px;}
+.alarm-title{font-family:'Orbitron',sans-serif;color:var(--r);font-size:1.3em;text-shadow:0 0 20px var(--r);margin-bottom:8px;}
+.alarm-msg{font-size:.85em;color:var(--fg);margin-bottom:6px;}
+.alarm-timer{font-family:'Orbitron',sans-serif;font-size:3em;color:var(--r);text-shadow:0 0 30px var(--r);margin:16px 0;}
+.alarm-actions{display:flex;gap:12px;margin-top:8px;}
+
+/* Results */
+#screen-results{background:var(--bg);align-items:center;justify-content:center;padding:24px 16px;}
+.results-box{background:var(--panel);border:2px solid var(--purple);border-radius:10px;padding:28px 20px;max-width:380px;width:100%;}
+.results-title{font-family:'Orbitron',sans-serif;text-align:center;font-size:1.1em;margin-bottom:6px;}
+.results-sub{font-size:.78em;color:var(--dim);text-align:center;margin-bottom:20px;}
+.result-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:.85em;}
+.result-row:last-child{border-bottom:none;}
+.result-name{color:var(--fg);}
+.result-earn{color:var(--g);font-weight:bold;}
+.result-earn.loss{color:var(--r);}
+
+/* Sabotage button (for outsiders) */
+#sabotage-bar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:2px solid var(--r);padding:12px 16px;z-index:100;text-align:center;}
+#sabotage-bar.show{display:block;}
+.sab-info{font-size:.75em;color:var(--dim);margin-bottom:8px;}
+
+/* TOAST */
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--purple);color:var(--purple);padding:9px 18px;border-radius:4px;font-size:.82em;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center;}
+#toast.show{opacity:1;}
+#toast.ok{border-color:var(--g);color:var(--g);}
+#toast.err{border-color:var(--r);color:var(--r);}
+#toast.warn{border-color:var(--y);color:var(--y);}
+::-webkit-scrollbar{width:4px;background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="screen-auth" class="screen active">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <h1>THE HEIST</h1>
+      <p>UNDERGROUND OPERATIONS</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">LOGIN</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">REGISTER</div>
+    </div>
+    <div id="form-login">
+      <div class="field"><label>USERNAME</label><input type="text" id="login-user" placeholder="username..." autocomplete="off"/></div>
+      <div class="field"><label>PASSWORD</label><input type="password" id="login-pass" placeholder="password..."/></div>
+      <div class="err" id="login-err"></div>
+      <button class="btn" onclick="doLogin()">▶ LOGIN</button>
+    </div>
+    <div id="form-register" style="display:none;">
+      <div class="field"><label>USERNAME</label><input type="text" id="reg-user" placeholder="choose username..." maxlength="20" autocomplete="off"/></div>
+      <div class="field"><label>PASSWORD</label><input type="password" id="reg-pass" placeholder="choose password..."/></div>
+      <div class="err" id="reg-err"></div>
+      <button class="btn" onclick="doRegister()">▶ CREATE ACCOUNT</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="screen-lobby" class="screen">
+  <div class="top-bar">
+    <h2>🏦 THE HEIST</h2>
+    <div class="top-bar-right">
+      <div class="chip chip-g">💰 <span id="top-balance">0</span> CR</div>
+      <div class="chip chip-p" id="top-name"></div>
+      <button class="btn btn-sm btn-r" onclick="doLogout()">EXIT</button>
+    </div>
+  </div>
+  <div class="lobby-body">
+    <div class="section-title">HOST A SESSION</div>
+    <div class="host-card">
+      <h3>🔓 PLAN YOUR HEIST</h3>
+      <p>Choose difficulty, invite your crew. Min 2 players to start.</p>
+      <div class="difficulty-row" id="diff-row">
+        <div class="diff-btn sel" onclick="selectDiff(0)"><span class="diff-name">EASY</span><span class="diff-reward">+8K CR</span><span class="diff-fee">500 CR fee</span></div>
+        <div class="diff-btn" onclick="selectDiff(1)"><span class="diff-name">MEDIUM</span><span class="diff-reward">+20K CR</span><span class="diff-fee">1K CR fee</span></div>
+        <div class="diff-btn" onclick="selectDiff(2)"><span class="diff-name">HARD</span><span class="diff-reward">+50K CR</span><span class="diff-fee">2K CR fee</span></div>
+      </div>
+      <button class="btn btn-g" onclick="hostSession()">📡 HOST &amp; NOTIFY CREW</button>
+    </div>
+    <div class="section-title">OPEN SESSIONS</div>
+    <div id="sessions-list"><div style="color:var(--dim);font-size:.8em;padding:10px 0;">No open sessions right now.</div></div>
+  </div>
+</div>
+
+<!-- WAITING ROOM -->
+<div id="screen-waiting" class="screen">
+  <div class="waiting-box">
+    <div class="waiting-title" id="wait-title">ASSEMBLING CREW</div>
+    <div class="waiting-sub" id="wait-sub">Waiting for players to join...</div>
+    <div class="players-list" id="wait-players"></div>
+    <div class="waiting-info" id="wait-info">Min 2 players required to start heist</div>
+    <div class="countdown-big" id="wait-countdown" style="display:none;"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-r btn-sm" style="flex:1;" onclick="leaveSession()">LEAVE</button>
+      <button class="btn btn-g btn-sm" style="flex:1;display:none;" id="start-btn" onclick="startHeist()">▶ START</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEIST SCREEN -->
+<div id="screen-heist" class="screen">
+  <div class="heist-top">
+    <div class="heist-phase-name" id="phase-name">PHASE 1</div>
+    <div class="heist-timer" id="heist-timer">30</div>
+  </div>
+  <div class="heist-body" id="heist-body"></div>
+  <div class="crew-progress" id="crew-progress" style="padding:0 16px 12px;"></div>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results" class="screen">
+  <div class="results-box">
+    <div class="results-title" id="results-title"></div>
+    <div class="results-sub" id="results-sub"></div>
+    <div id="results-rows"></div>
+    <button class="btn" style="margin-top:20px;" onclick="backToLobby()">BACK TO LOBBY</button>
+  </div>
+</div>
+
+<!-- ALARM OVERLAY -->
+<div id="alarm-overlay">
+  <div class="alarm-icon">🚨</div>
+  <div class="alarm-title">ALARM TRIGGERED!</div>
+  <div class="alarm-msg" id="alarm-msg">Someone tipped off the cops!</div>
+  <div class="alarm-timer" id="alarm-timer">15</div>
+  <div style="font-size:.78em;color:var(--dim);margin-bottom:16px;">Abort or keep going and risk losing everything</div>
+  <div class="alarm-actions">
+    <button class="btn btn-r" style="flex:1;" onclick="abortHeist()">🚪 ABORT</button>
+    <button class="btn btn-y" style="flex:1;" onclick="pushThrough()">💪 PUSH THROUGH</button>
+  </div>
+</div>
+
+<!-- SABOTAGE BAR (for non-heist players) -->
+<div id="sabotage-bar">
+  <div class="sab-info">A heist is in progress! Tip off the cops for 500 CR?</div>
+  <button class="btn btn-r btn-sm" style="width:100%;" onclick="triggerSabotage()">🚔 TIP OFF COPS (500 CR)</button>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { getDatabase, ref, get, set, update, push, onValue, remove, off, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+import { getMessaging, getToken, onMessage }
+  from "https://www.gstatic.com/firebasejs/11.0.0/firebase-messaging.js";
+
+const FIREBASE_CONFIG = {
+  apiKey:"AIzaSyDfgiph_O4UlnvH-Xpfxa-IzeyUkIJUYiY",
+  authDomain:"black-market-a0d1f.firebaseapp.com",
+  databaseURL:"https://black-market-a0d1f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"black-market-a0d1f",
+  storageBucket:"black-market-a0d1f.firebasestorage.app",
+  messagingSenderId:"358168391161",
+  appId:"1:358168391161:web:9053d40a859e9bacdae128",
+};
+const VAPID_KEY = "BMNYwid-IBAKxg-TtlvV4FI0jXAAvn7IDsuNs4LOrQglVEUo9czHl8wX8tg-9KCiv179fBWsTvq3TjexIupGgCM";
+
+const app = initializeApp(FIREBASE_CONFIG, "heist-app");
+const db  = getDatabase(app);
+const messaging = getMessaging(app);
+
+const DIFFICULTIES = [
+  { name:'EASY',   fee:500,   reward:8000,  phases:[{time:30,pattern:3},{time:25,zone:.35},{time:20,target:30}] },
+  { name:'MEDIUM', fee:1000,  reward:20000, phases:[{time:25,pattern:4},{time:20,zone:.25},{time:20,target:50}] },
+  { name:'HARD',   fee:2000,  reward:50000, phases:[{time:20,pattern:5},{time:15,zone:.18},{time:15,target:80}] },
+];
+
+let me = null;
+let sessionId = null;
+let sessionData = null;
+let sessionUnsub = null;
+let sessionsUnsub = null;
+let heistUnsub = null;
+let selectedDiff = 0;
+let phaseIndex = 0;
+let phaseTimer = null;
+let phaseTimeLeft = 0;
+let myScore = 0;
+let alarmTimer = null;
+let alarmPushedThrough = false;
+
+// Phase 1
+let patternSeq = [], patternInput = [], patternRound = 0, patternScore = 0;
+// Phase 2
+let needlePos = 0, needleDir = 1, needleAnim = null, timingScore = 0, timingLocked = false;
+// Phase 3
+let mashCount = 0;
+
+// ── TOAST ──
+let toastTmo;
+function toast(msg, type='', ms=3000){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='show'+(type?' '+type:'');
+  clearTimeout(toastTmo); toastTmo=setTimeout(()=>el.classList.remove('show'),ms);
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+// ── AUTH ──
+function switchAuthTab(tab){
+  document.getElementById('form-login').style.display    = tab==='login'    ?'':'none';
+  document.getElementById('form-register').style.display = tab==='register' ?'':'none';
+  document.querySelectorAll('.auth-tab').forEach((el,i)=>el.classList.toggle('active',['login','register'][i]===tab));
+}
+window.switchAuthTab = switchAuthTab;
+
+async function doRegister(){
+  const u=document.getElementById('reg-user').value.trim().toLowerCase();
+  const p=document.getElementById('reg-pass').value;
+  const e=document.getElementById('reg-err'); e.textContent='';
+  if(u.length<3){e.textContent='3+ chars';return;}
+  if(!/^[a-z0-9_]+$/.test(u)){e.textContent='Letters/numbers/_ only';return;}
+  if(p.length<4){e.textContent='4+ chars';return;}
+  try{
+    if((await get(ref(db,`users/${u}`))).exists()){e.textContent='Username taken';return;}
+    await set(ref(db,`users/${u}`),{username:u,password:p,balance:10000,joinedAt:Date.now()});
+    document.getElementById('login-user').value=u;
+    document.getElementById('login-pass').value=p;
+    doLogin();
+  }catch(err){e.textContent=err.message;}
+}
+window.doRegister = doRegister;
+
+async function doLogin(){
+  const u=document.getElementById('login-user').value.trim().toLowerCase();
+  const p=document.getElementById('login-pass').value;
+  const e=document.getElementById('login-err'); e.textContent='';
+  try{
+    const snap=await get(ref(db,`users/${u}`));
+    if(!snap.exists()){e.textContent='User not found';return;}
+    const d=snap.val();
+    if(d.password!==p){e.textContent='Wrong password';return;}
+    me={id:u,...d};
+    document.getElementById('top-name').textContent='@'+u;
+    document.getElementById('top-balance').textContent=(me.balance||0).toLocaleString();
+    showScreen('lobby');
+    registerPush();
+    subscribeSessions();
+    subscribeUserBalance();
+  }catch(err){e.textContent=err.message;}
+}
+window.doLogin = doLogin;
+
+function doLogout(){
+  if(sessionUnsub) sessionUnsub();
+  if(sessionsUnsub) sessionsUnsub();
+  if(heistUnsub) heistUnsub();
+  clearAllTimers();
+  me=null; sessionId=null;
+  showScreen('auth');
+}
+window.doLogout = doLogout;
+
+async function registerPush(){
+  try{
+    const reg=await navigator.serviceWorker.register('/heist/firebase-messaging-sw.js');
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted') return;
+    const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+    if(token) await update(ref(db,`users/${me.id}`),{fcmToken:token});
+  }catch(e){console.warn('Push:',e);}
+}
+
+function subscribeUserBalance(){
+  onValue(ref(db,`users/${me.id}/balance`),snap=>{
+    if(!snap.exists()) return;
+    me.balance=snap.val();
+    document.getElementById('top-balance').textContent=(me.balance||0).toLocaleString();
+  });
+}
+
+// ── SESSIONS LIST ──
+function subscribeSessions(){
+  if(sessionsUnsub) sessionsUnsub();
+  sessionsUnsub=onValue(ref(db,'heistSessions'),snap=>{
+    const el=document.getElementById('sessions-list');
+    if(!el) return;
+    if(!snap.exists()){el.innerHTML='<div style="color:var(--dim);font-size:.8em;padding:10px 0;">No open sessions right now.</div>';return;}
+    const sessions=Object.entries(snap.val()).filter(([,s])=>s.status==='waiting');
+    if(!sessions.length){el.innerHTML='<div style="color:var(--dim);font-size:.8em;padding:10px 0;">No open sessions right now.</div>';return;}
+    const diffNames=['diff-easy','diff-medium','diff-hard'];
+    el.innerHTML=sessions.map(([id,s])=>`
+    <div class="session-card" onclick="joinSession('${id}')">
+      <div class="session-card-top">
+        <span class="session-name">🏦 ${s.hostName}'s Heist</span>
+        <span class="session-diff ${diffNames[s.difficulty||0]}">${DIFFICULTIES[s.difficulty||0].name}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="session-players">${Object.keys(s.players||{}).length}/4 players</span>
+        <span class="session-reward">Vault: ${DIFFICULTIES[s.difficulty||0].reward.toLocaleString()} CR</span>
+      </div>
+    </div>`).join('');
+
+    // Show sabotage bar if a heist is active and we're not in it
+    const activeSessions=Object.entries(snap.val()).filter(([,s])=>s.status==='active');
+    const inActive=activeSessions.some(([,s])=>s.players&&s.players[me?.id]);
+    const sabBar=document.getElementById('sabotage-bar');
+    if(activeSessions.length && !inActive && me && document.getElementById('screen-lobby').classList.contains('active')){
+      sabBar.classList.add('show');
+      sabBar.dataset.sessionId=activeSessions[0][0];
+    } else {
+      sabBar.classList.remove('show');
+    }
+  });
+}
+
+// ── DIFFICULTY SELECT ──
+function selectDiff(i){
+  selectedDiff=i;
+  document.querySelectorAll('.diff-btn').forEach((el,j)=>el.classList.toggle('sel',j===i));
+}
+window.selectDiff = selectDiff;
+
+// ── HOST SESSION ──
+async function hostSession(){
+  const fee=DIFFICULTIES[selectedDiff].fee;
+  if((me.balance||0)<fee){toast(`Need ${fee} CR entry fee`,'err');return;}
+  try{
+    await update(ref(db,`users/${me.id}`),{balance:(me.balance||0)-fee});
+    const sRef=push(ref(db,'heistSessions'));
+    sessionId=sRef.key;
+    await set(sRef,{
+      hostId:me.id, hostName:me.id,
+      difficulty:selectedDiff,
+      status:'waiting',
+      createdAt:Date.now(),
+      players:{[me.id]:{name:me.id,score:0,ready:false}},
+    });
+    subscribeSession(sessionId);
+    showScreen('waiting');
+    // Notify all other users
+    await push(ref(db,'heistNotifications'),{
+      fromId:me.id, sessionId, difficulty:selectedDiff, createdAt:Date.now(),
+    });
+  }catch(e){toast('Failed: '+e.message,'err');}
+}
+window.hostSession = hostSession;
+
+// ── JOIN SESSION ──
+async function joinSession(sId){
+  const snap=await get(ref(db,`heistSessions/${sId}`));
+  if(!snap.exists()||snap.val().status!=='waiting'){toast('Session no longer available','err');return;}
+  const s=snap.val();
+  const players=s.players||{};
+  if(players[me.id]){subscribeSession(sId);sessionId=sId;showScreen('waiting');return;}
+  if(Object.keys(players).length>=4){toast('Session full','err');return;}
+  const fee=DIFFICULTIES[s.difficulty||0].fee;
+  if((me.balance||0)<fee){toast(`Need ${fee} CR entry fee`,'err');return;}
+  try{
+    await update(ref(db,`users/${me.id}`),{balance:(me.balance||0)-fee});
+    await update(ref(db,`heistSessions/${sId}/players`),{[me.id]:{name:me.id,score:0,ready:false}});
+    sessionId=sId; sessionData=s;
+    subscribeSession(sId);
+    showScreen('waiting');
+  }catch(e){toast('Failed: '+e.message,'err');}
+}
+window.joinSession = joinSession;
+
+function leaveSession(){
+  if(sessionUnsub){sessionUnsub();sessionUnsub=null;}
+  if(sessionId){
+    // Refund fee if still waiting
+    get(ref(db,`heistSessions/${sessionId}`)).then(snap=>{
+      if(snap.exists()&&snap.val().status==='waiting'){
+        const fee=DIFFICULTIES[snap.val().difficulty||0].fee;
+        update(ref(db,`users/${me.id}`),{balance:(me.balance||0)+fee});
+        remove(ref(db,`heistSessions/${sessionId}/players/${me.id}`));
+        // If host leaves, delete session
+        if(snap.val().hostId===me.id) remove(ref(db,`heistSessions/${sessionId}`));
+      }
+    });
+  }
+  sessionId=null; sessionData=null;
+  showScreen('lobby');
+}
+window.leaveSession = leaveSession;
+
+// ── SUBSCRIBE SESSION ──
+function subscribeSession(sId){
+  if(sessionUnsub) sessionUnsub();
+  sessionUnsub=onValue(ref(db,`heistSessions/${sId}`),snap=>{
+    if(!snap.exists()) return;
+    const s=snap.val(); sessionData=s;
+    if(s.status==='active' && document.getElementById('screen-waiting').classList.contains('active')){
+      startClientHeist(s);
+    }
+    if(s.status==='completed'||s.status==='failed'||s.status==='aborted'){
+      showResultsScreen(s);
+    }
+    if(s.status==='waiting') updateWaitingRoom(s);
+    if(s.alarm && !alarmTimer && document.getElementById('screen-heist').classList.contains('active')){
+      showAlarm(s.alarm);
+    }
+  });
+}
+
+function updateWaitingRoom(s){
+  const players=Object.values(s.players||{});
+  const isHost=s.hostId===me.id;
+  const diff=DIFFICULTIES[s.difficulty||0];
+
+  document.getElementById('wait-title').textContent=`${s.hostName.toUpperCase()}'S HEIST`;
+  document.getElementById('wait-sub').textContent=`${diff.name} · Vault: ${diff.reward.toLocaleString()} CR`;
+
+  const slots=document.getElementById('wait-players');
+  const icons=['🦹','🥷','👤','🔫'];
+  let html='';
+  for(let i=0;i<4;i++){
+    const p=players[i];
+    html+=`<div class="player-slot ${p?'filled':''}">
+      <div class="player-slot-icon">${p?icons[i]:'—'}</div>
+      <div class="player-slot-name ${p?'':'empty'}">${p?'@'+p.name:'Waiting...'}</div>
+      ${p&&i===0?'<span style="font-size:.7em;color:var(--purple);">HOST</span>':''}
+    </div>`;
+  }
+  slots.innerHTML=html;
+
+  const canStart=players.length>=2;
+  const startBtn=document.getElementById('start-btn');
+  startBtn.style.display=isHost&&canStart?'block':'none';
+  document.getElementById('wait-info').textContent=
+    canStart?`${players.length} players ready · Entry fee: ${diff.fee.toLocaleString()} CR each`:`Need at least 2 players (${players.length}/2)`;
+}
+
+// ── START HEIST (host triggers) ──
+async function startHeist(){
+  if(!sessionId) return;
+  try{
+    await update(ref(db,`heistSessions/${sessionId}`),{status:'active',startedAt:Date.now(),currentPhase:0});
+  }catch(e){toast('Start failed','err');}
+}
+window.startHeist = startHeist;
+
+// ── CLIENT HEIST LOGIC ──
+function startClientHeist(s){
+  sessionData=s;
+  phaseIndex=s.currentPhase||0;
+  myScore=0;
+  showScreen('heist');
+  startPhase(phaseIndex);
+
+  // Subscribe to heist state updates
+  if(heistUnsub) heistUnsub();
+  heistUnsub=onValue(ref(db,`heistSessions/${sessionId}`),snap=>{
+    if(!snap.exists()) return;
+    const d=snap.val();
+    if(d.status==='completed'||d.status==='failed'||d.status==='aborted'){
+      clearAllTimers();
+      showResultsScreen(d);
+      return;
+    }
+    if(d.alarm&&!alarmTimer){
+      showAlarm(d.alarm);
+    }
+    // Update crew progress
+    renderCrewProgress(d.players||{});
+  });
+}
+
+// ── PHASES ──
+function startPhase(idx){
+  clearAllTimers();
+  alarmPushedThrough=false;
+  phaseIndex=idx;
+  const s=sessionData;
+  const diff=DIFFICULTIES[s.difficulty||0];
+  const phase=diff.phases[idx];
+  phaseTimeLeft=phase.time;
+
+  const names=['🔌 BYPASS SECURITY','🔒 CRACK THE SAFE','🏃 ESCAPE'];
+  document.getElementById('phase-name').textContent=`${names[idx]} (${idx+1}/3)`;
+
+  const body=document.getElementById('heist-body');
+
+  if(idx===0) renderPatternPhase(phase, body);
+  else if(idx===1) renderTimingPhase(phase, body);
+  else if(idx===2) renderMashPhase(phase, body);
+
+  updateTimerDisplay();
+  phaseTimer=setInterval(()=>{
+    phaseTimeLeft--;
+    updateTimerDisplay();
+    if(phaseTimeLeft<=0){
+      clearInterval(phaseTimer);
+      endPhase();
+    }
+  },1000);
+}
+
+function updateTimerDisplay(){
+  const el=document.getElementById('heist-timer');
+  if(el) el.textContent=phaseTimeLeft;
+  if(phaseTimeLeft<=5&&el) el.style.color='var(--r)';
+  else if(el) el.style.color='var(--y)';
+}
+
+// Phase 1: Pattern matching
+function renderPatternPhase(phase, body){
+  patternSeq=[]; patternInput=[]; patternRound=0; patternScore=0;
+  const colors=['p0','p1','p2','p3'];
+  const emojis=['🔴','🔵','🟢','🟡'];
+  const total=phase.pattern;
+
+  function newRound(){
+    patternSeq=Array.from({length:total},()=>Math.floor(Math.random()*4));
+    patternInput=[];
+    body.innerHTML=`
+      <div class="phase-desc">Memorise and repeat the sequence!</div>
+      <div class="pattern-display" id="pat-display">
+        ${patternSeq.map((_,i)=>`<div class="pattern-btn ${colors[patternSeq[i]]}" id="pat-show-${i}">${emojis[patternSeq[i]]}</div>`).join('')}
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="pat-prog" style="width:0%"></div></div>
+      <div class="pattern-input" id="pat-input">
+        ${[0,1,2,3].map(j=>`<div class="pattern-btn ${colors[j]}" onclick="patTap(${j})">${emojis[j]}</div>`).join('')}
+      </div>
+      <div style="font-size:.75em;color:var(--dim);margin-top:12px;">Score: <span id="pat-score">${patternScore}</span></div>`;
+    // Flash sequence
+    let i=0;
+    const flashNext=()=>{
+      if(i>0) document.getElementById(`pat-show-${i-1}`)?.classList.remove('lit');
+      if(i<patternSeq.length){
+        document.getElementById(`pat-show-${i}`)?.classList.add('lit');
+        i++;
+        setTimeout(flashNext,600);
+      }
+    };
+    setTimeout(flashNext,400);
+  }
+  newRound();
+
+  window.patTap=(j)=>{
+    patternInput.push(j);
+    const idx=patternInput.length-1;
+    if(patternInput[idx]!==patternSeq[idx]){
+      // Wrong — flash red, restart
+      patternInput=[];
+      const inp=document.getElementById('pat-input');
+      if(inp){inp.style.border='2px solid var(--r)';setTimeout(()=>inp.style.border='',400);}
+      return;
+    }
+    if(patternInput.length===patternSeq.length){
+      patternScore++;
+      document.getElementById('pat-score').textContent=patternScore;
+      document.getElementById('pat-prog').style.width=(patternScore/5*100)+'%';
+      submitScore(patternScore);
+      patternInput=[];
+      setTimeout(newRound,400);
+    }
+  };
+}
+
+// Phase 2: Timing
+function renderTimingPhase(phase, body){
+  timingScore=0; timingLocked=false; needlePos=0; needleDir=1;
+  let taps=0, maxTaps=5;
+  body.innerHTML=`
+    <div class="phase-desc">Hold your finger until the needle is in the green zone, then release!</div>
+    <div class="timing-result" id="timing-result"></div>
+    <div class="timing-track" id="timing-track">
+      <div class="timing-zone" id="timing-zone"></div>
+      <div class="timing-needle" id="timing-needle"></div>
+    </div>
+    <button class="btn btn-g" style="width:160px;margin:0 auto;" onpointerdown="timingDown()" onpointerup="timingUp()">HOLD</button>
+    <div style="font-size:.75em;color:var(--dim);margin-top:16px;">${taps}/${maxTaps} taps · Score: <span id="tim-score">0</span></div>`;
+
+  const zoneW=phase.zone;
+  const zoneStart=(1-zoneW)/2;
+  const zoneEl=document.getElementById('timing-zone');
+  const track=document.getElementById('timing-track');
+  if(zoneEl&&track){
+    zoneEl.style.left=(zoneStart*100)+'%';
+    zoneEl.style.width=(zoneW*100)+'%';
+  }
+
+  const animNeedle=()=>{
+    needlePos+=needleDir*0.012;
+    if(needlePos>=1){needlePos=1;needleDir=-1;}
+    if(needlePos<=0){needlePos=0;needleDir=1;}
+    const needle=document.getElementById('timing-needle');
+    const t=document.getElementById('timing-track');
+    if(needle&&t) needle.style.left=(needlePos*(t.offsetWidth-4))+'px';
+    needleAnim=requestAnimationFrame(animNeedle);
+  };
+  needleAnim=requestAnimationFrame(animNeedle);
+
+  window.timingDown=()=>{};
+  window.timingUp=()=>{
+    if(timingLocked) return;
+    const hit=needlePos>=zoneStart&&needlePos<=(zoneStart+zoneW);
+    const res=document.getElementById('timing-result');
+    taps++;
+    if(hit){
+      timingScore++;
+      if(res) {res.textContent='✅ PERFECT!';res.style.color='var(--g)';}
+    } else {
+      if(res) {res.textContent='❌ MISSED';res.style.color='var(--r)';}
+    }
+    document.getElementById('tim-score').textContent=timingScore;
+    const infoEl=body.querySelector('div[style*="taps"]');
+    if(infoEl) infoEl.innerHTML=`${taps}/${maxTaps} taps · Score: <span id="tim-score">${timingScore}</span>`;
+    submitScore(timingScore);
+    if(taps>=maxTaps){ timingLocked=true; cancelAnimationFrame(needleAnim); }
+  };
+}
+
+// Phase 3: Mash
+function renderMashPhase(phase, body){
+  mashCount=0;
+  body.innerHTML=`
+    <div class="phase-desc">TAP AS FAST AS YOU CAN!</div>
+    <div class="mash-btn" id="mash-btn" onpointerdown="doMash()">💰</div>
+    <div class="mash-count" id="mash-count">0</div>
+    <div style="font-size:.72em;color:var(--dim);margin-top:8px;">target: ${phase.target} taps</div>
+    <div class="progress-bar-wrap" style="width:100%;margin-top:12px;"><div class="progress-bar" id="mash-prog" style="width:0%;background:var(--purple);"></div></div>`;
+
+  window.doMash=()=>{
+    mashCount++;
+    const el=document.getElementById('mash-count');
+    const prog=document.getElementById('mash-prog');
+    if(el) el.textContent=mashCount;
+    if(prog) prog.style.width=Math.min(100,(mashCount/phase.target)*100)+'%';
+    submitScore(mashCount);
+  };
+}
+
+function submitScore(score){
+  myScore=score;
+  if(sessionId&&me){
+    update(ref(db,`heistSessions/${sessionId}/players/${me.id}`),{score});
+  }
+}
+
+function renderCrewProgress(players){
+  const el=document.getElementById('crew-progress');
+  if(!el) return;
+  const vals=Object.values(players);
+  const maxScore=Math.max(1,...vals.map(p=>p.score||0));
+  el.innerHTML=`<div style="padding:0 4px;">` + vals.map(p=>`
+    <div class="crew-row">
+      <div class="crew-name">@${p.name}</div>
+      <div class="crew-bar-wrap"><div class="crew-bar" style="width:${((p.score||0)/maxScore*100)}%"></div></div>
+      <div class="crew-score">${p.score||0}</div>
+    </div>`).join('') + `</div>`;
+}
+
+function endPhase(){
+  cancelAnimationFrame(needleAnim);
+  if(phaseIndex<2){
+    // Move to next phase
+    phaseIndex++;
+    // Only host advances the session state
+    if(sessionData?.hostId===me.id){
+      update(ref(db,`heistSessions/${sessionId}`),{currentPhase:phaseIndex});
+    }
+    startPhase(phaseIndex);
+  } else {
+    // All phases done — host writes completion
+    if(sessionData?.hostId===me.id){
+      completeHeist();
+    }
+  }
+}
+
+async function completeHeist(){
+  const snap=await get(ref(db,`heistSessions/${sessionId}`));
+  if(!snap.exists()) return;
+  const s=snap.val();
+  if(s.status!=='active') return;
+  const players=s.players||{};
+  const diff=DIFFICULTIES[s.difficulty||0];
+  const total=Object.values(players).reduce((a,p)=>a+(p.score||0),1);
+  const rewards={};
+  for(const [uid,p] of Object.entries(players)){
+    rewards[uid]=Math.round(diff.reward*(p.score||0)/total);
+  }
+  // Pay out
+  for(const [uid,amt] of Object.entries(rewards)){
+    const bSnap=await get(ref(db,`users/${uid}/balance`));
+    await update(ref(db,`users/${uid}`),{balance:(bSnap.val()||0)+amt});
+  }
+  await update(ref(db,`heistSessions/${sessionId}`),{status:'completed',rewards,completedAt:Date.now()});
+}
+
+// ── ALARM / SABOTAGE ──
+async function triggerSabotage(){
+  const sId=document.getElementById('sabotage-bar').dataset.sessionId;
+  if(!sId){toast('No active session','err');return;}
+  if((me.balance||0)<500){toast('Need 500 CR','err');return;}
+  try{
+    await update(ref(db,`users/${me.id}`),{balance:(me.balance||0)-500});
+    await update(ref(db,`heistSessions/${sId}`),{alarm:{by:me.id,at:Date.now(),deadline:Date.now()+15000}});
+    toast('🚔 Cops tipped off!','warn');
+  }catch(e){toast('Failed','err');}
+}
+window.triggerSabotage = triggerSabotage;
+
+function showAlarm(alarm){
+  if(alarmTimer) return;
+  document.getElementById('alarm-msg').textContent=`@${alarm.by} tipped off the cops!`;
+  document.getElementById('alarm-overlay').classList.add('open');
+  let rem=Math.max(0,Math.ceil((alarm.deadline-Date.now())/1000));
+  document.getElementById('alarm-timer').textContent=rem;
+  alarmTimer=setInterval(()=>{
+    rem--;
+    const el=document.getElementById('alarm-timer');
+    if(el) el.textContent=Math.max(0,rem);
+    if(rem<=0){
+      clearInterval(alarmTimer); alarmTimer=null;
+      document.getElementById('alarm-overlay').classList.remove('open');
+      if(!alarmPushedThrough){
+        // Auto-fail if timer runs out and no decision made
+        if(sessionData?.hostId===me.id){
+          update(ref(db,`heistSessions/${sessionId}`),{status:'failed',reason:'busted'});
+        }
+      }
+    }
+  },1000);
+}
+
+async function abortHeist(){
+  clearInterval(alarmTimer); alarmTimer=null;
+  document.getElementById('alarm-overlay').classList.remove('open');
+  if(sessionData?.hostId===me.id){
+    await update(ref(db,`heistSessions/${sessionId}`),{status:'aborted',reason:'aborted'});
+  }
+}
+window.abortHeist = abortHeist;
+
+function pushThrough(){
+  alarmPushedThrough=true;
+  clearInterval(alarmTimer); alarmTimer=null;
+  document.getElementById('alarm-overlay').classList.remove('open');
+  toast('💪 Pushing through!','warn');
+}
+window.pushThrough = pushThrough;
+
+// ── RESULTS ──
+function showResultsScreen(s){
+  clearAllTimers();
+  cancelAnimationFrame(needleAnim);
+  document.getElementById('alarm-overlay').classList.remove('open');
+  document.getElementById('sabotage-bar').classList.remove('show');
+  if(sessionUnsub){sessionUnsub();sessionUnsub=null;}
+  if(heistUnsub){heistUnsub();heistUnsub=null;}
+
+  const success=s.status==='completed';
+  const aborted=s.status==='aborted';
+  const diff=DIFFICULTIES[s.difficulty||0];
+
+  document.getElementById('results-title').textContent=success?'💰 HEIST SUCCESSFUL!':aborted?'🚪 ABORTED':'🚨 BUSTED!';
+  document.getElementById('results-title').style.color=success?'var(--g)':aborted?'var(--y)':'var(--r)';
+  document.getElementById('results-sub').textContent=success
+    ?`Vault cracked! ${diff.reward.toLocaleString()} CR split by contribution.`
+    :aborted?'The crew scattered. Entry fees lost.':'Cops got you. Entry fees lost.';
+
+  const players=Object.values(s.players||{});
+  const rewards=s.rewards||{};
+  document.getElementById('results-rows').innerHTML=players.map(p=>{
+    const earned=rewards[p.name]||0;
+    const isMe=p.name===me.id;
+    return `<div class="result-row" ${isMe?'style="background:#ffffff08;border-radius:4px;padding:10px;"':''}>
+      <div class="result-name">${isMe?'⭐ ':''} @${p.name}</div>
+      <div>
+        <div class="result-earn ${!success?'loss':''}">${success?'+':'-'}${success?earned.toLocaleString():diff.fee.toLocaleString()} CR</div>
+        <div style="font-size:.72em;color:var(--dim);">score: ${p.score||0}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  showScreen('results');
+}
+
+function backToLobby(){
+  sessionId=null; sessionData=null; phaseIndex=0; myScore=0;
+  showScreen('lobby');
+}
+window.backToLobby = backToLobby;
+
+function clearAllTimers(){
+  clearInterval(phaseTimer); clearInterval(alarmTimer);
+  cancelAnimationFrame(needleAnim);
+  phaseTimer=null; alarmTimer=null; needleAnim=null;
+}
+
+// Enter key
+document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('reg-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doRegister();});
+</script>
+</body>
+</html>
