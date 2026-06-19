@@ -348,8 +348,8 @@ async function doRegister(){
   if(!/^[a-z0-9_]+$/.test(u)){e.textContent='Letters/numbers/_ only';return;}
   if(p.length<4){e.textContent='4+ chars';return;}
   try{
-    if((await get(ref(db,`users/${u}`))).exists()){e.textContent='Username taken';return;}
-    await set(ref(db,`users/${u}`),{username:u,password:p,balance:10000,joinedAt:Date.now()});
+    if((await get(ref(db,`heistUsers/${u}`))).exists()){e.textContent='Username taken';return;}
+    await set(ref(db,`heistUsers/${u}`),{username:u,password:p,balance:10000,joinedAt:Date.now()});
     document.getElementById('login-user').value=u;
     document.getElementById('login-pass').value=p;
     doLogin();
@@ -362,7 +362,7 @@ async function doLogin(){
   const p=document.getElementById('login-pass').value;
   const e=document.getElementById('login-err'); e.textContent='';
   try{
-    const snap=await get(ref(db,`users/${u}`));
+    const snap=await get(ref(db,`heistUsers/${u}`));
     if(!snap.exists()){e.textContent='User not found';return;}
     const d=snap.val();
     if(d.password!==p){e.textContent='Wrong password';return;}
@@ -393,12 +393,12 @@ async function registerPush(){
     const perm=await Notification.requestPermission();
     if(perm!=='granted') return;
     const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
-    if(token) await update(ref(db,`users/${me.id}`),{fcmToken:token});
+    if(token) await update(ref(db,`heistUsers/${me.id}`),{fcmToken:token});
   }catch(e){console.warn('Push:',e);}
 }
 
 function subscribeUserBalance(){
-  onValue(ref(db,`users/${me.id}/balance`),snap=>{
+  onValue(ref(db,`heistUsers/${me.id}/balance`),snap=>{
     if(!snap.exists()) return;
     me.balance=snap.val();
     document.getElementById('top-balance').textContent=(me.balance||0).toLocaleString();
@@ -452,7 +452,7 @@ async function hostSession(){
   const fee=DIFFICULTIES[selectedDiff].fee;
   if((me.balance||0)<fee){toast(`Need ${fee} CR entry fee`,'err');return;}
   try{
-    await update(ref(db,`users/${me.id}`),{balance:(me.balance||0)-fee});
+    await update(ref(db,`heistUsers/${me.id}`),{balance:(me.balance||0)-fee});
     const sRef=push(ref(db,'heistSessions'));
     sessionId=sRef.key;
     await set(sRef,{
@@ -483,7 +483,7 @@ async function joinSession(sId){
   const fee=DIFFICULTIES[s.difficulty||0].fee;
   if((me.balance||0)<fee){toast(`Need ${fee} CR entry fee`,'err');return;}
   try{
-    await update(ref(db,`users/${me.id}`),{balance:(me.balance||0)-fee});
+    await update(ref(db,`heistUsers/${me.id}`),{balance:(me.balance||0)-fee});
     await update(ref(db,`heistSessions/${sId}/players`),{[me.id]:{name:me.id,score:0,ready:false}});
     sessionId=sId; sessionData=s;
     subscribeSession(sId);
@@ -499,7 +499,7 @@ function leaveSession(){
     get(ref(db,`heistSessions/${sessionId}`)).then(snap=>{
       if(snap.exists()&&snap.val().status==='waiting'){
         const fee=DIFFICULTIES[snap.val().difficulty||0].fee;
-        update(ref(db,`users/${me.id}`),{balance:(me.balance||0)+fee});
+        update(ref(db,`heistUsers/${me.id}`),{balance:(me.balance||0)+fee});
         remove(ref(db,`heistSessions/${sessionId}/players/${me.id}`));
         // If host leaves, delete session
         if(snap.val().hostId===me.id) remove(ref(db,`heistSessions/${sessionId}`));
@@ -811,8 +811,8 @@ async function completeHeist(){
   }
   // Pay out
   for(const [uid,amt] of Object.entries(rewards)){
-    const bSnap=await get(ref(db,`users/${uid}/balance`));
-    await update(ref(db,`users/${uid}`),{balance:(bSnap.val()||0)+amt});
+    const bSnap=await get(ref(db,`heistUsers/${uid}/balance`));
+    await update(ref(db,`heistUsers/${uid}`),{balance:(bSnap.val()||0)+amt});
   }
   await update(ref(db,`heistSessions/${sessionId}`),{status:'completed',rewards,completedAt:Date.now()});
 }
@@ -823,7 +823,7 @@ async function triggerSabotage(){
   if(!sId){toast('No active session','err');return;}
   if((me.balance||0)<500){toast('Need 500 CR','err');return;}
   try{
-    await update(ref(db,`users/${me.id}`),{balance:(me.balance||0)-500});
+    await update(ref(db,`heistUsers/${me.id}`),{balance:(me.balance||0)-500});
     await update(ref(db,`heistSessions/${sId}`),{alarm:{by:me.id,at:Date.now(),deadline:Date.now()+15000}});
     toast('🚔 Cops tipped off!','warn');
   }catch(e){toast('Failed','err');}
